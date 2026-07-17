@@ -25,7 +25,7 @@
 
 addon.name    = 'xplosion';
 addon.author  = 'TreeFidyDad, building on HXUI by Team HXUI (Tirem, Shuu, colorglut, RheaCloud)';
-addon.version = '1.0.0';
+addon.version = '1.0.1';
 addon.desc    = 'XPlosion: a juiced-up, standalone FFXI EXP bar - gain pops, level-up fanfare, kill-chain combo meter (chain 2-5) with countdown, rainbow overdrive and confetti.';
 addon.link    = 'https://github.com/tirem/HXUI';
 

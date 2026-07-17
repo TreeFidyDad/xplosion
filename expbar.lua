@@ -71,6 +71,7 @@ local exp_fx = {
     flash_until = 0,    -- os.clock() deadline for the gain flash
     ding_at     = 0,    -- os.clock() the level-up burst started (0 = idle)
     last_level  = nil,  -- last observed main job level (ding detection)
+    last_job    = nil,  -- last observed main job id (suppress ding on job change)
     disp        = nil,  -- eased visual fill fraction
     last_frame  = nil,  -- os.clock() of previous frame (dt for easing)
     -- v-plus: kill-combo ("chain") meter state.
@@ -544,8 +545,11 @@ expbar.DrawWindow = function(settings)
             exp_fx.last_frame = nowc
             -- Ding: main job level increased since last frame (no false fire on
             -- load, and de-levels/mode swaps just resync without a burst).
-            if exp_fx.last_level == nil then
+            -- Changing main jobs also resyncs silently, so swapping to a
+            -- higher-level job never dings as if it were a real level-up.
+            if exp_fx.last_level == nil or exp_fx.last_job ~= mainJob then
                 exp_fx.last_level = jobLevel
+                exp_fx.last_job = mainJob
             elseif jobLevel > exp_fx.last_level then
                 exp_fx.ding_at = nowc
                 exp_fx.last_level = jobLevel

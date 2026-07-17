@@ -132,6 +132,38 @@ local function hsv2rgb(h, s, v)
     else return v, p, q end
 end
 
+-- v-plus: EXP bar fill color. The user picks a single base color
+-- (gConfig.expBarColor, r/g/b each 0..1) via the config wheel; the bar is
+-- rendered as a subtle gradient derived from it -- a touch darker at the
+-- bottom, a touch brighter at the top -- so the "juiced" sheen survives for
+-- any hue. Defaults reproduce the original gold bar.
+local EXPBAR_DEFAULT_COLOR = { 0.91, 0.74, 0.36 }
+local function exp_hex(r, g, b)
+    return ('#%02x%02x%02x'):format(
+        math.floor(math.clamp(r, 0, 1) * 255 + 0.5),
+        math.floor(math.clamp(g, 0, 1) * 255 + 0.5),
+        math.floor(math.clamp(b, 0, 1) * 255 + 0.5))
+end
+local function exp_base_color()
+    local c = gConfig and gConfig.expBarColor
+    if type(c) == 'table' and c[1] and c[2] and c[3] then
+        return c[1], c[2], c[3]
+    end
+    return EXPBAR_DEFAULT_COLOR[1], EXPBAR_DEFAULT_COLOR[2], EXPBAR_DEFAULT_COLOR[3]
+end
+-- Main fill gradient (bottom -> top) from the chosen base color.
+local function exp_fill_gradient()
+    local r, g, b = exp_base_color()
+    return exp_hex(r * 0.80, g * 0.80, b * 0.80),
+           exp_hex(r + (1 - r) * 0.08, g + (1 - g) * 0.08, b + (1 - b) * 0.08)
+end
+-- Muted "next kill" ghost segment, derived so it tracks the chosen hue.
+local function exp_ghost_gradient()
+    local r, g, b = exp_base_color()
+    return exp_hex(r * 0.53, g * 0.53, b * 0.53),
+           exp_hex(r * 0.70, g * 0.70, b * 0.70)
+end
+
 local function player_has_buff(id)
     local found = false
     pcall(function()
@@ -535,7 +567,7 @@ expbar.DrawWindow = function(settings)
         -- push the bar. Prefers currently-targeted mob's level-diff estimate
         -- (calibrated from prior kills at that diff), falls back to last
         -- empirical gain when no target or target level unknown.
-        -- v-plus: EXP-bar juice — smooth fill easing + level-up (ding) detect.
+        -- v-plus: EXP-bar juice - smooth fill easing + level-up (ding) detect.
         -- Cosmetic only; the real progress value stays intact for stats/ticks.
         local juiceOn = (gConfig.expBarJuice ~= false)
         local fillProgress = progressBarProgress
@@ -586,7 +618,8 @@ expbar.DrawWindow = function(settings)
         else
             exp_fx.disp = progressBarProgress
         end
-        local barSegments = {{fillProgress, {'#c39040', '#e9c466'}}}
+        local fillStart, fillEnd = exp_fill_gradient()
+        local barSegments = {{fillProgress, {fillStart, fillEnd}}}
         local ghost_xp = 0
         if not meritMode and jobLevel < 99
            and expPoints[2] > 0 and expPoints[1] < expPoints[2] then
@@ -600,7 +633,8 @@ expbar.DrawWindow = function(settings)
                 local headroom = math.max(0, 1.0 - fillProgress)
                 local ghost = math.min(ghost_xp / expPoints[2], headroom)
                 if ghost > 0 then
-                    table.insert(barSegments, { ghost, { '#7a5a30', '#a08050' } })
+                    local ghostStart, ghostEnd = exp_ghost_gradient()
+                    table.insert(barSegments, { ghost, { ghostStart, ghostEnd } })
                 end
             end
         end
@@ -719,7 +753,7 @@ expbar.DrawWindow = function(settings)
         end
 
         ----------------------------------------------------------------
-        -- v-plus: EXP-BAR JUICE — gain flash, floating +XP pops, ding burst.
+        -- v-plus: EXP-BAR JUICE - gain flash, floating +XP pops, ding burst.
         -- Cosmetic overlay drawn on the foreground list over the bar. Gated
         -- on gConfig.expBarJuice (defaults on).
         ----------------------------------------------------------------
@@ -1077,7 +1111,7 @@ expbar.DrawWindow = function(settings)
             expText:SetVisible(false);
         end
 
-        -- Percent Text — positioned above the current EXP fill point
+        -- Percent Text - positioned above the current EXP fill point
         if gConfig.expBarShowPercent then
             local expPercentString = ('%.f'):fmt(progressBarProgress * 100);
             local percentString = expPercentString .. '%';
@@ -1207,6 +1241,81 @@ expbar.PreviewFX = function()
         tostring(gConfig.expBarJuice ~= false),
         tostring(gConfig.expBarChain ~= false),
         tostring(gConfig.expBarRainbow ~= false)))
+end
+
+-- v-plus: build a concise, shareable one-line progress summary for the
+-- /xpl share command. Returns a plain ASCII string (no color codes) suitable
+-- for party/linkshell/say chat, or nil when there's nothing meaningful to
+-- share (no player, zoning, or no main job). Numbers mirror what the bar
+-- shows: EXP + "to next level" normally, Limit Points in merit mode, and
+-- Capacity Points at level 99.
+expbar.GetShareString = function()
+    local player = AshitaCore:GetMemoryManager():GetPlayer();
+    if (player == nil or player.isZoning) then
+        return nil;
+    end
+    local mainJob = player:GetMainJob();
+    if (mainJob == 0) then
+        return nil;
+    end
+
+    local jobLevel    = player:GetMainJobLevel();
+    local subJob      = player:GetSubJob();
+    local subJobLevel = player:GetSubJobLevel();
+    local rm          = AshitaCore:GetResourceManager();
+    local mainAbbr    = rm:GetString('jobs.names_abbr', mainJob) or '???';
+    local jobStr      = ('%s%d'):format(mainAbbr, jobLevel);
+    if (subJob and subJob > 0) then
+        local subAbbr = rm:GetString('jobs.names_abbr', subJob) or '???';
+        jobStr = jobStr .. ('/%s%d'):format(subAbbr, subJobLevel);
+    end
+
+    -- Mirror DrawWindow's mode selection so the shared numbers match the bar.
+    local expCur, expNeeded = player:GetExpCurrent(), player:GetExpNeeded();
+    local meritMode = gConfig.expBarLimitPointsMode and (expCur == 55999 or ((player:GetIsLimitModeEnabled() or player:GetIsExperiencePointsLocked()) and jobLevel >= 75));
+    if (jobLevel >= 99 and not player:GetIsLimitModeEnabled()) then
+        meritMode = false;
+    end
+
+    if (meritMode) then
+        local lp = expbar.limitPoints or {};
+        local mp = expbar.meritPoints or {};
+        local cur, needed = lp[1] or 0, lp[2] or 10000;
+        local pct = (needed > 0) and (cur / needed * 100) or 0;
+        return ('XPlosion | %s | Limit %d/%d (%.0f%%) | Merits %s/%s'):format(
+            jobStr, cur, needed, pct, tostring(mp[1] or 0), tostring(mp[2] or 0));
+    end
+
+    if (jobLevel >= 99) then
+        local cp = expbar.capacityPoints or {};
+        local jp = expbar.jobPoints or {};
+        local cur, needed = cp[1] or 0, cp[2] or 30000;
+        local pct = (needed > 0) and (cur / needed * 100) or 0;
+        return ('XPlosion | %s | Capacity %d/%d (%.0f%%) | JP %s'):format(
+            jobStr, cur, needed, pct, tostring(jp[1] or 0));
+    end
+
+    if (not expNeeded or expNeeded <= 0) then
+        return ('XPlosion | %s'):format(jobStr);
+    end
+    local tnl = math.max(0, expNeeded - expCur);
+    local pct = expCur / expNeeded * 100;
+    local out = ('XPlosion | %s | EXP %d/%d (%.1f%%) | TNL %d'):format(
+        jobStr, expCur, expNeeded, pct, tnl);
+
+    local per_hour = exp_per_hour(15);
+    if (per_hour > 0) then
+        out = out .. (' | %s/hr'):format(ded_short(per_hour));
+        if (tnl > 0) then
+            out = out .. (' | ETA %s'):format(fmt_eta_short(tnl * 3600.0 / per_hour));
+        end
+    end
+    local pred = estimate_xp_for_current_target(jobLevel) or exp_state.last_gain;
+    if (pred and pred > 0 and tnl > 0) then
+        local nmobs = math.ceil(tnl / pred);
+        out = out .. (' | %d mob%s'):format(nmobs, nmobs == 1 and '' or 's');
+    end
+    return out;
 end
 
 return expbar;

@@ -25,7 +25,7 @@
 
 addon.name    = 'xplosion';
 addon.author  = 'TreeFidyDad, building on HXUI by Team HXUI (Tirem, Shuu, colorglut, RheaCloud)';
-addon.version = '1.0.1';
+addon.version = '1.1.0';
 addon.desc    = 'XPlosion: a juiced-up, standalone FFXI EXP bar - gain pops, level-up fanfare, kill-chain combo meter (chain 2-5) with countdown, rainbow overdrive and confetti.';
 addon.link    = 'https://github.com/tirem/HXUI';
 
@@ -90,6 +90,7 @@ T{
     expBarShowText        = true,
     expBarShowPercent     = true,
     expBarSegments        = 20,
+    expBarColor           = T{ 0.91, 0.74, 0.36 },  -- base bar color (r,g,b 0..1)
 
     -- juice / effects
     expBarJuice           = true,
@@ -287,6 +288,26 @@ local function DrawConfigMenu()
 
         imgui.Separator();
 
+        -- EXP bar color: single base color chosen from a hue wheel; the bar
+        -- renders as a gradient derived from it (see expbar.lua).
+        imgui.Text('Bar Color');
+        imgui.ShowHelp('Pick the EXP bar color. The bar shades it into a gradient automatically.');
+        if (type(gConfig.expBarColor) ~= 'table') then
+            gConfig.expBarColor = { 0.91, 0.74, 0.36 };
+        end
+        local barColor = { gConfig.expBarColor[1] or 0.91, gConfig.expBarColor[2] or 0.74, gConfig.expBarColor[3] or 0.36 };
+        local colorPickerFlags = ImGuiColorEditFlags_NoAlpha + ImGuiColorEditFlags_NoInputs + ImGuiColorEditFlags_NoSidePreview + ImGuiColorEditFlags_PickerHueWheel;
+        if (imgui.ColorPicker3('##expBarColor', barColor, colorPickerFlags)) then
+            gConfig.expBarColor = { barColor[1], barColor[2], barColor[3] };
+            UpdateSettings();
+        end
+        if (imgui.Button('Reset Bar Color', { 130, 22 })) then
+            gConfig.expBarColor = { 0.91, 0.74, 0.36 };
+            UpdateSettings();
+        end
+
+        imgui.Separator();
+
         local juiceCur = (gConfig.expBarJuice ~= false);
         if (imgui.Checkbox('Visual FX (gain pops, ding burst)', { juiceCur })) then
             gConfig.expBarJuice = not juiceCur;
@@ -417,6 +438,33 @@ ashita.events.register('command', 'command_cb', function (e)
 
     if (args[2]:any('menu', 'config')) then
         showConfig[1] = not showConfig[1];
+        return;
+    end
+
+    -- /xpl share [p|l|s] -- broadcast a one-line progress summary (level,
+    -- EXP, TNL, rate, ETA) to party / linkshell / say. With no channel it
+    -- just echoes locally so you can preview it without spamming anyone.
+    if (args[2]:any('share', 'send', 'tnl')) then
+        local msg = expBar.GetShareString();
+        if (not msg) then
+            print('[XPlosion] Nothing to share right now (zoning or no job data).');
+            return;
+        end
+        local ch = args[3];
+        local prefix = nil;
+        if (ch == 'p' or ch == 'party') then prefix = '/p ';
+        elseif (ch == 'l' or ch == 'ls' or ch == 'l1' or ch == 'linkshell') then prefix = '/l ';
+        elseif (ch == 'l2' or ch == 'ls2') then prefix = '/l2 ';
+        elseif (ch == 's' or ch == 'say') then prefix = '/s ';
+        end
+        if (prefix) then
+            AshitaCore:GetChatManager():QueueCommand(1, prefix .. msg);
+        else
+            print('[XPlosion] ' .. msg);
+            if (ch ~= nil) then
+                print('[XPlosion] Unknown channel "' .. tostring(ch) .. '". Usage: /xpl share [p | l | s]  (p=party, l=linkshell, s=say)');
+            end
+        end
         return;
     end
 end);

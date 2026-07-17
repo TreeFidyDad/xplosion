@@ -2,7 +2,7 @@
 
 A juiced-up, **standalone** EXP bar for **FFXI** (Ashita v4). It's the
 experience bar pulled out of [HXUI](https://github.com/tirem/HXUI) and turned up to
-eleven — pops, sounds, a classic kill-chain combo meter, and a little bit of chaos —
+eleven: pops, sounds, a classic kill-chain combo meter, and a little bit of chaos,
 so leveling *feels* like something again.
 
 No other HXUI modules required. Just the bar.
@@ -12,16 +12,18 @@ No other HXUI modules required. Just the bar.
 ## Features
 
 - **Floating "+XP" gain pops** every time you earn experience.
-- **Level-up fanfare** — a burst of light, confetti, and a "ding!" when you level.
+- **Level-up fanfare**: a burst of light, confetti, and a "ding!" when you level.
 - **Kill-chain combo meter (Chain 2 → 5)** in the classic FFXI style:
   - Heats up in color as your chain climbs (white-gold → gold → orange → red-hot).
   - A **countdown** shows exactly how long you have to keep the chain alive, tapering
     the way the old chain windows did (roughly 30s at Chain 2 down to ~12s at Chain 5+).
   - A soft **"tink"** on each chained kill.
-- **"Next kill dings" shimmer** — the bar shimmers when you're one kill from leveling.
+- **"Next kill dings" shimmer**: the bar shimmers when you're one kill from leveling.
 - **Rainbow overdrive & confetti** at high chains for maximum hype.
 - **Merit / Limit Point** support, capacity points at 99, optional bar segments,
   bookends, inline mode, and full scaling.
+- **Custom bar color**: pick any color from a hue wheel in the config; the bar
+  auto-shades it into a gradient (defaults to the classic gold).
 - **`/expfx` preview** so you can see the whole show any time without grinding.
 
 ## Install
@@ -45,6 +47,7 @@ No other HXUI modules required. Just the bar.
 | `/xplosion` or `/xpl` | Toggle the config menu |
 | `/expfx` | Preview the full effect show (pops, ding, confetti, chain overdrive) |
 | `/xpl preview` | Same preview |
+| `/xpl share [p\|l\|s]` | Share a one-line progress summary (level, EXP, TNL, rate, ETA) to **p**arty, **l**inkshell, or **s**ay. No channel = preview it locally. |
 | `/xpl reset` | Restore default settings |
 
 ## Moving the bar
@@ -61,10 +64,10 @@ drop-in replacement for that one element.
 
 ## Credits & License
 
-- Built on **HXUI** by **Team HXUI** — Tirem, Shuu, colorglut, RheaCloud.
+- Built on **HXUI** by **Team HXUI**: Tirem, Shuu, colorglut, RheaCloud.
   <https://github.com/tirem/HXUI>
 - Standalone packaging and the EXP "juice" (chain meter, countdown, pops, fanfare,
   rainbow overdrive, confetti) by **TreeFidyDad**.
 
-Released under the **MIT License** — see [LICENSE](LICENSE). Same license as the
+Released under the **MIT License**. See [LICENSE](LICENSE). Same license as the
 original HXUI source it's built from.

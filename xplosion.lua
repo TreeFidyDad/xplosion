@@ -25,12 +25,17 @@
 
 addon.name    = 'xplosion';
 addon.author  = 'TreeFidyDad, building on HXUI by Team HXUI (Tirem, Shuu, colorglut, RheaCloud)';
-addon.version = '1.1.0';
+addon.version = '1.1.1';
 addon.desc    = 'XPlosion: a juiced-up, standalone FFXI EXP bar - gain pops, level-up fanfare, kill-chain combo meter (chain 2-5) with countdown, rainbow overdrive and confetti.';
 addon.link    = 'https://github.com/tirem/HXUI';
 
 require('common');
 local imgui    = require('imgui');
+-- Ashita 4.3 (Dear ImGui 1.90+) ImGui compatibility shim. Must load after
+-- require('imgui') and before the first rendered frame / any progressbar draw.
+-- Aliases ImDrawCornerFlags_* -> ImDrawFlags_RoundCorners* and normalizes the
+-- BeginChild bool border arg so the EXP bar renders on both v4beta main and 4.3.
+require('libs/imgui_compat');
 local settings = require('settings');
 local ffi      = require('ffi');
 local d3d      = require('d3d8');

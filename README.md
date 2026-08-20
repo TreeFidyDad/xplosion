@@ -71,6 +71,11 @@ on **Ashita 4.3** (Dear ImGui 1.90+). 4.3 renamed `ImDrawCornerFlags_*` to
 `BeginChild`, so the same code runs on both the older v4beta main branch and 4.3. It is
 loaded once, early, from `xplosion.lua` and auto-detects the running interface version.
 
+**v1.1.2** fixes the config window's `imgui.End()` so it is only called when
+`imgui.Begin()` was called. Previously `End()` ran every frame even while the config
+window was closed; on 4.3 that unmatched `End()` underflows the ImGui window stack and
+its error recovery draws a persistent **"Debug##Default"** window on screen.
+
 ## Credits & License
 
 - Built on **HXUI** by **Team HXUI**: Tirem, Shuu, colorglut, RheaCloud.

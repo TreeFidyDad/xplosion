@@ -25,7 +25,7 @@
 
 addon.name    = 'xplosion';
 addon.author  = 'TreeFidyDad, building on HXUI by Team HXUI (Tirem, Shuu, colorglut, RheaCloud)';
-addon.version = '1.1.1';
+addon.version = '1.1.2';
 addon.desc    = 'XPlosion: a juiced-up, standalone FFXI EXP bar - gain pops, level-up fanfare, kill-chain combo meter (chain 2-5) with countdown, rainbow overdrive and confetti.';
 addon.link    = 'https://github.com/tirem/HXUI';
 
@@ -249,7 +249,13 @@ local function DrawConfigMenu()
     imgui.PushStyleColor(ImGuiCol_HeaderActive, {0,0.06,.16, 1});
     imgui.PushStyleColor(ImGuiCol_FrameBg, {0,0.06,.16, 1});
     imgui.SetNextWindowSize({ 430, 560 }, ImGuiCond_FirstUseEver);
-    if (showConfig[1] and imgui.Begin('XPlosion Config', showConfig, ImGuiWindowFlags_NoSavedSettings)) then
+    -- Ashita 4.3 (Dear ImGui 1.90+): imgui.End() must be called if and only if
+    -- imgui.Begin() was called. Capture whether we take the config-window path so
+    -- the End() below stays balanced when the window is closed/collapsed. An
+    -- unmatched End() underflows the window stack and makes 4.3's error recovery
+    -- draw a persistent "Debug##Default" window.
+    local configWindowOpen = showConfig[1];
+    if (configWindowOpen and imgui.Begin('XPlosion Config', showConfig, ImGuiWindowFlags_NoSavedSettings)) then
         if (imgui.Button('Preview FX', { 130, 22 })) then
             expBar.PreviewFX();
         end
@@ -378,7 +384,9 @@ local function DrawConfigMenu()
         imgui.EndChild();
     end
     imgui.PopStyleColor(8);
-    imgui.End();
+    if (configWindowOpen) then
+        imgui.End();
+    end
 end
 
 ----------------------------------------------------------------
